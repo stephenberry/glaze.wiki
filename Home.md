@@ -4,6 +4,11 @@
 
 The input JSON can partial. It could just include a single value. Only what is included in the JSON will be changed. JSON pointers are also supported, which can be used to change a single element in an array (not possible with normal JSON).
 
+### How are unknown keys handled?
+
+By default unknown keys are considered errors. A compile time switch will turn this off and just skip unknown keys:
+`glz::read<glz::opts{.error_on_unknown_keys = false}>(...)`
+
 ### Can I specify default values?
 
 Yes, whatever defaults are on your C++ structures will be the defaults of the JSON output.
