@@ -29,7 +29,7 @@ You only need to specify the portion that you want to be serialized. You can hav
 
 For the most part, yes, glaze is deterministic. Structs are compile time known, so they're deterministic. The unordered map behavior just means that the input layout doesn't have to be in sequence, conforming to the JSON specification.
 
-You can use std::map and std::unordered_map containers with the library. If you choose the former the sequence is deterministic, but not the latter (as you pointed out).
+You can use std::map and std::unordered_map containers with the library. If you choose the former the sequence is deterministic, but not the latter.
 
 The library is also deterministic from a round-trippable standpoint. Floating point numbers use round-trippable algorithms.
 
