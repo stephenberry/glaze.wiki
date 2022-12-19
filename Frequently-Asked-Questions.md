@@ -1,5 +1,3 @@
-# Frequently Asked Questions
-
 ### What happens when the JSON input is missing objects? 
 
 The input JSON can partial. It could just include a single value. Only what is included in the JSON will be changed. JSON pointers are also supported, which can be used to change a single element in an array (not possible with normal JSON).
