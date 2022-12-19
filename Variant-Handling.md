@@ -1,5 +1,7 @@
 Glaze supports variants for basic types and custom object types. Use `std::variant` as the variant container.
 
+## Basic Types
+
 Basic types, like `std::string` and `double` support writing and reading only if the variant has been populated.
 
 Write example:
