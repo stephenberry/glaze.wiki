@@ -1,0 +1,1 @@
+Glaze supports variants for basic types and custom user types.
