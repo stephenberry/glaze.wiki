@@ -2,7 +2,7 @@ Glaze supports variants for basic types and custom object types. Use `std::varia
 
 ## Basic Types
 
-Basic types, like `std::string` and `double` support writing and reading only if the variant has been populated.
+Basic types, like `std::string` and `double` support writing and reading only if the variant has been populated or the variant can be auto-deduced. Types can be auto-deduced if the variant contains at most one type matching each of the fundamental JSON types of [string, number, object, array boolean]. std::variant<double, std::string> could be auto deduced but std::variant<double, float> cannot be.
 
 Write example:
 ```c++
@@ -85,4 +85,16 @@ suite custom_variant_tests = [] {
       expect(std::get<var1_t>(obj.v).x == 5.5);
    };
 };
+```
+
+## Generic JSON
+Glaze is focused on strongly typed data but has a very basic generic json type [glz::json_t](https://github.com/stephenberry/glaze/blob/main/include/glaze/json/json_t.hpp)
+
+```c++
+glz::json_t json{};
+std::string buffer = R"([5,"Hello World",{"pi":3.14}])";
+glz::read_json(json, buffer);
+assert(json[0].get<double>() == 5.0);
+assert(json[1].get<std::string>() == "Hello World");
+assert(json[2]["pi"].get<double>() == 3.14);
 ```
