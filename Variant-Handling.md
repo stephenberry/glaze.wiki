@@ -1,8 +1,8 @@
-Glaze supports variants for basic types and custom object types. Use `std::variant` as the variant container.
+Glaze has full support std::variants when writing and read support when either the type of the underlying json is deducible or the current type stored in the variant is the correct type. 
 
 ## Basic Types
 
-Basic types, like `std::string` and `double` support writing and reading only if the variant has been populated or the variant can be auto-deduced. Types can be auto-deduced if the variant contains at most one type matching each of the fundamental JSON types of [string, number, object, array boolean]. std::variant<double, std::string> could be auto deduced but std::variant<double, float> cannot be.
+Types can be auto-deduced if the variant contains at most one type matching each of the fundamental JSON types of [string, number, object, array boolean] or multiple object types. std::variant<double, std::string> could be auto deduced but std::variant<double, float> cannot be.
 
 Write example:
 ```c++
@@ -18,77 +18,127 @@ glz::read_json(x, "33");
 expect(std::get<int32_t>(x) == 33);
 ```
 
-## Objects
+## Objects Types
 
-Custom object types support reading in uninitialized variants base on a "type" indicator.
-
-The custom type must be named in the `glz::meta` and `"type"` must be the first key listed in the JSON input for the object.
-
-Glaze will automatically write out the `"type"` for objects that are contained in a `std::variant`.
-
-Object example:
-
+### Auto Deduction of Object Types
+As of glaze 1.0 objects can be auto deduced based on the presence of unique key combinations.
 ```c++
-struct var1_t {
-   double x{};
+struct xy_t
+{
+   int x{};
+   int y{};
 };
 
 template <>
-struct glz::meta<var1_t>
+struct glz::meta<xy_t>
 {
-   using T = var1_t;
-   static constexpr std::string_view name = "var1_t";
-   static constexpr auto value = object("x", &T::x);
+   using T = xy_t;
+   static constexpr auto value = object("x", &T::x, "y", &T::y);
 };
 
-struct var2_t {
-   double y{};
+struct yz_t
+{
+   int y{};
+   int z{};
 };
 
 template <>
-struct glz::meta<var2_t>
+struct glz::meta<yz_t>
 {
-   using T = var2_t;
-   static constexpr std::string_view name = "var2_t";
-   static constexpr auto value = object("y", &T::y);
+   using T = yz_t;
+   static constexpr auto value = object("y", &T::y, "z", &T::z);
 };
 
-struct variant_custom
+struct xz_t
 {
-   std::variant<var1_t, var2_t> v{};
+   int x{};
+   int z{};
 };
 
 template <>
-struct glz::meta<variant_custom>
+struct glz::meta<xz_t>
 {
-   using T = variant_custom;
-   static constexpr auto value = object("v", &T::v);
+   using T = xz_t;
+   static constexpr auto value = object("x", &T::x, "z", &T::z);
 };
 
-suite custom_variant_tests = [] {
-   "custom_variant_write_tests"_test = [] {
-      variant_custom obj{};
-      obj.v = var1_t{ 5.5 };
-      
-      std::string s{};
-      
-      glz::write_json(obj, s);
-      
-      expect(s == R"({"v":{"type":"var1_t","x":5.5}})");
-   };
-   
-   "custom_variant_read_tests"_test = [] {
-      variant_custom obj{};
-      
-      glz::read_json(obj, R"({"v": { "type": "var1_t", "x": 5.5 }})");
-      
-      expect(std::get<var1_t>(obj.v).x == 5.5);
+suite metaobject_variant_auto_deduction = [] {
+   "metaobject_variant_auto_deduction"_test = [] {
+      std::variant<xy_t, yz_t, xz_t> var{};
+
+      std::string b = R"({"y":1,"z":2})";
+      expect(glz::read_json(var, b) == glz::error_code::none);
+      expect(std::holds_alternative<yz_t>(var));
+      expect(std::get<yz_t>(var).y == 1);
+      expect(std::get<yz_t>(var).z == 2);
+
+      b = R"({"x":5,"y":7})";
+      expect(glz::read_json(var, b) == glz::error_code::none);
+      expect(std::holds_alternative<xy_t>(var));
+      expect(std::get<xy_t>(var).x == 5);
+      expect(std::get<xy_t>(var).y == 7);
+
+      b = R"({"z":3,"x":4})";
+      expect(glz::read_json(var, b) == glz::error_code::none);
+      expect(std::holds_alternative<xz_t>(var));
+      expect(std::get<xz_t>(var).z == 3);
+      expect(std::get<xz_t>(var).x == 4);
    };
 };
 ```
+### Deduction of Tagged Object Types
+Auto deduction works if the type can be determined by the combination of keys present. If you need to deduce the type based on the value associated with a key you can use the new tagged union support that now allows for custom tags.
+```c++
+struct put_action
+{
+   std::map<std::string, int> data{};
+};
 
+template <>
+struct glz::meta<put_action>
+{
+   using T = put_action;
+   static constexpr auto value = object("data", &T::data);
+};
+
+struct delete_action
+{
+   std::string data{};
+};
+
+template <>
+struct glz::meta<delete_action>
+{
+   using T = delete_action;
+   static constexpr auto value = object("data", &T::data);
+};
+
+using tagged_variant = std::variant<put_action, delete_action>;
+
+template <>
+struct glz::meta<tagged_variant>
+{
+   static constexpr std::string_view tag = "action";
+   static constexpr auto ids = std::array{"PUT", "DELETE"}; //Defaults to glz::name_v of the type is ids is not supplied
+};
+
+suite tagged_variant_tests = [] {
+   "tagged_variant_write_tests"_test = [] {
+      tagged_variant var = delete_action{{"the_internet"}};
+      std::string s{};
+      glz::write_json(var, s);
+      expect(s == R"({"action":"DELETE","data":"the_internet"})");
+   };
+   
+   "tagged_variant_read_tests"_test = [] {
+      tagged_variant var{};
+      expect(glz::read_json(var, R"({"action":"DELETE","data":"the_internet"})") == glz::error_code::none);
+      expect(std::get<delete_action>(var).data == "the_internet");
+   };
+};
+```
 ## Generic JSON
-Glaze is focused on strongly typed data but has a very basic generic json type [glz::json_t](https://github.com/stephenberry/glaze/blob/main/include/glaze/json/json_t.hpp)
+If absolutely nothing is known about the json structure while glaze is focused on strongly typed data but has a very basic generic json type [glz::json_t](https://github.com/stephenberry/glaze/blob/main/include/glaze/json/json_t.hpp) but this comes at a hefty performance cost due to heavy use of dynamic memory allocations 
 
 ```c++
 glz::json_t json{};
