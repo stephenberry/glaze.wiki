@@ -138,7 +138,9 @@ suite tagged_variant_tests = [] {
 };
 ```
 ## Generic JSON
-If absolutely nothing is known about the json structure while glaze is focused on strongly typed data but has a very basic generic json type [glz::json_t](https://github.com/stephenberry/glaze/blob/main/include/glaze/json/json_t.hpp) but this comes at a hefty performance cost due to heavy use of dynamic memory allocations 
+While Glaze is focused on strongly typed data, there is basic support for completely generic JSON.
+
+If absolutely nothing is known about the JSON structure, then [glz::json_t](https://github.com/stephenberry/glaze/blob/main/include/glaze/json/json_t.hpp) may be helpful, but it comes at a hefty performance cost due to the heavy use of dynamic memory allocations.
 
 ```c++
 glz::json_t json{};
