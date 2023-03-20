@@ -17,7 +17,7 @@ struct my_struct {
 };
 ```
 
-### Do I need to specify the complete structure of the parsed json or just the parts I‘m interested in?
+### Do I need to specify the complete structure of the parsed JSON or just the parts I‘m interested in?
 
 You only need to specify the portion that you want to be serialized. You can have whatever else in your class and choose to not expose it.
 
